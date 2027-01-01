@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitchen Rush · Multiplayer Game Show</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&amp;family=Barlow:wght@500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e32;
+      --card-inner: #0b1220;
+      --text: #fff6e6;
+      --muted: #94a3b8;
+      --accent: #ffd36a;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --border: #2b3854;
+    }
+    * { box-sizing: border-box; font-family: 'Barlow', system-ui, sans-serif; }
+    h1, h2, h3, .big { font-family: 'Oswald', Impact, sans-serif; letter-spacing: 0.4px; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: radial-gradient(circle at top, #2a1838 0%, var(--bg) 58%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 32px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.38);
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .space-between { justify-content: space-between; }
+
+    input, select, button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+    }
+    input, select {
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid #334155;
+      flex: 1;
+      min-width: 110px;
+    }
+    button {
+      background: linear-gradient(#ffd36a, #d8a93f);
+      color: #161006;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .open { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .open .status-dot { background: #22c55e; animation: pulse 1.2s infinite; }
+    .closed { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .closed .status-dot { background: #ef4444; }
+    .bonus-badge { background: rgba(255, 211, 106, 0.2); color: #ffd36a; }
+    .bonus-badge .status-dot { background: #ffd36a; animation: pulse 0.8s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.45);opacity:.45} }
+
+    .result-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 211, 106, 0.12);
+      border: 1px solid rgba(255, 211, 106, 0.4);
+      color: #fef3c7;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .chip {
+      background: #1e293b; color: var(--text); border: 1px solid #334155;
+      padding: 6px 10px; font-size: 0.82rem; border-radius: 8px; font-weight: 700;
+    }
+
+    .bet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .bet-btn {
+      padding: 14px 8px;
+      color: #fff;
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .bet-btn .title { font-family: 'Oswald', sans-serif; font-size: 1.15rem; font-weight: 700; }
+    .bet-btn small { font-size: 0.76rem; opacity: 0.92; font-weight: 700; }
+    .bet-btn .pool {
+      font-size: 0.7rem; background: rgba(0,0,0,0.35);
+      padding: 2px 6px; border-radius: 999px; margin-top: 2px;
+    }
+    .bet-btn.selected { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.28); }
+
+    .opt-1X { background: linear-gradient(145deg, #b85a0c, #7c3b07); }
+    .opt-3X { background: linear-gradient(145deg, #ff8a12, #c25b00); }
+    .opt-5X { background: linear-gradient(145deg, #c9a13b, #8c6b1c); }
+    .opt-BAKE { background: linear-gradient(145deg, #9e1220, #690913); }
+    .opt-FRY { background: linear-gradient(145deg, #f2480f, #a82c04); }
+    .opt-WASH { background: linear-gradient(145deg, #1673d1, #0d4b8c); }
+    .opt-DELIVER { background: linear-gradient(145deg, #188a4a, #0e5c30); }
+
+    .bonus-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #05070f;
+      border: 2px solid #d8a93f;
+    }
+    .bonus-stage canvas { width: 100%; height: 100%; display: block; }
+
+    .confirm-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 211, 106, 0.12);
+      border: 1px solid rgba(255, 211, 106, 0.45);
+    }
+
+    .list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; background: var(--card-inner);
+      border: 1px solid #1e293b; border-radius: 10px; font-size: 0.93rem;
+    }
+    .list-item.me { border-color: rgba(255, 211, 106, 0.65); }
+    .bet-tag {
+      font-size: 0.78rem; padding: 2px 7px; border-radius: 6px;
+      background: #1e293b; color: #fde68a; margin-left: 6px;
+    }
+
+    #toast {
+      position: fixed; top: 16px; left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a; color: #fff; border: 1px solid #334155;
+      padding: 10px 16px; border-radius: 999px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.ok { border-color: var(--green); color: #bbf7d0; }
+    #toast.err { border-color: var(--red); color: #fecaca; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+  <div class="app">
+    <div id="loginCard" class="card">
+      <h1>Kitchen Rush Show</h1>
+      <p class="muted" id="modeInfo">Ievadi istabas kodu un vārdu. Bonusa raundi (BAKE, FRY, WASH, DELIVER) atvērsies turpat ekrānā.</p>
+      <div class="row" style="margin-top:10px;">
+        <input id="roomInput" placeholder="Istabas kods (piem. VAKARS)" maxlength="12" />
+        <input id="nameInput" placeholder="Tavs vārds" maxlength="16" />
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="joinBtn" style="flex:1;">Pievienoties kā spēlētājs</button>
+        <button id="adminLoginBtn" class="btn-ghost">Admin</button>
+      </div>
+    </div>
+
+    <div id="headerCard" class="card hidden">
+      <div class="row space-between">
+        <div>
+          <strong id="roomLabel"></strong>
+          <div class="muted" id="playerLabel"></div>
+        </div>
+        <div class="row">
+          <span id="statusBadge" class="status-badge closed">
+            <span class="status-dot"></span>
+            <span id="statusText">Likmes slēgtas</span>
+          </span>
+          <button id="sndBtn" class="btn-ghost" style="padding:6px 10px; font-size:0.8rem;">Skaņa: ON</button>
+          <button id="leaveBtn" class="btn-ghost" style="padding:6px 10px; font-size:0.8rem;">Iziet</button>
+        </div>
+      </div>
+      <div class="row space-between" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+        <span id="balanceWrap">Bilance: <strong id="balanceText">1000</strong> pkt</span>
+        <span class="muted">Raunds #<span id="roundText">1</span></span>
+      </div>
+      <div id="lastResultBox" class="result-banner hidden"></div>
+    </div>
+
+    <div id="bonusCard" class="card hidden">
+      <div class="row space-between">
+        <div>
+          <div class="muted">BONUS RAUNDS</div>
+          <h2 id="bonusTitle" style="color:#ffd36a; margin:0;"></h2>
+        </div>
+        <div id="bonusInfo" class="muted" style="font-weight:700;"></div>
+      </div>
+      <div class="bonus-stage" style="margin-top:10px;">
+        <canvas id="bonusCanvas" width="1920" height="1080"></canvas>
+      </div>
+      <div id="bonusAdminBar" class="row hidden" style="margin-top:10px;">
+        <button id="finishBonusBtn" class="btn-green" style="flex:1;">Pabeigt bonusu un izmaksāt</button>
+      </div>
+    </div>
+
+    <div id="gameCard" class="card hidden">
+      <div class="row space-between">
+        <span class="muted">Likmes summa (pkt):</span>
+        <input id="betAmount" type="number" min="10" step="10" value="100" style="max-width:120px; padding:7px 10px;" />
+      </div>
+      <div class="chip-row">
+        <button type="button" class="chip" data-chip="100">100</button>
+        <button type="button" class="chip" data-chip="250">250</button>
+        <button type="button" class="chip" data-chip="500">500</button>
+        <button type="button" class="chip" data-chip="half">50%</button>
+        <button type="button" class="chip" data-chip="all">ALL-IN</button>
+      </div>
+      <div class="bet-grid" id="betGrid"></div>
+      <div class="row space-between" style="margin-top:12px;">
+        <div id="myBetText" class="muted"></div>
+        <button id="cancelBetBtn" class="btn-ghost hidden" style="padding:6px 10px; font-size:0.8rem;">Atcelt likmi</button>
+      </div>
+    </div>
+
+    <div id="adminCard" class="card hidden">
+      <h2>Admin panelis</h2>
+      <div class="row">
+        <button id="openBetsBtn" class="btn-green" style="flex:1;">Atvērt likmes</button>
+        <button id="closeBetsBtn" class="btn-red" style="flex:1;">Slēgt likmes</button>
+      </div>
+      <h3 style="margin-top:14px;">Parastā izmaksa (1X / 3X / 5X):</h3>
+      <div class="bet-grid" id="adminBaseGrid"></div>
+      <h3 style="margin-top:14px;">Palaist Kitchen Rush bonusu:</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <select id="bonusMultSelect">
+          <option value="random">Nejaušs reizinātājs (no CONFIG)</option>
+        </select>
+      </div>
+      <div class="bet-grid" id="adminBonusGrid"></div>
+      <div id="confirmBox" class="confirm-box hidden">
+        <div id="confirmText" style="font-weight:700; margin-bottom:8px;"></div>
+        <div class="row">
+          <button id="confirmWinBtn" class="btn-green" style="flex:1;">Apstiprināt</button>
+          <button id="cancelConfirmBtn" class="btn-ghost">Atcelt</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+        <button id="refundRoundBtn" class="btn-ghost" style="width:100%;">Atcelt raundu un atmaksāt likmes</button>
+      </div>
+    </div>
+
+    <div id="playersCard" class="card hidden">
+      <div class="row space-between">
+        <h3>Spēlētāji istabā</h3>
+        <span class="muted" id="betCountText"></span>
+      </div>
+      <div id="playersList" class="list"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // === TAVA FIREBASE KONFIGURĀCIJA ===
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAa-FZ9RYG2_QQEDiqHHQ5--QmSGAXioy8",
+      authDomain: "game-show-54ef0.firebaseapp.com",
+      databaseURL: "https://game-show-54ef0-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "game-show-54ef0",
+      storageBucket: "game-show-54ef0.firebasestorage.app",
+      messagingSenderId: "438299115913",
+      appId: "1:438299115913:web:19e6c21b51f5f91e872158"
+    };
+
+    const OPTIONS = [
+      { id: "1X", label: "1X", mult: 1, icon: "", isBonus: false },
+      { id: "3X", label: "3X", mult: 3, icon: "", isBonus: false },
+      { id: "5X", label: "5X", mult: 5, icon: "", isBonus: false },
+      { id: "BAKE", label: "BAKE", icon: "🎂", isBonus: true },
+      { id: "FRY", label: "FRY", icon: "🍳", isBonus: true },
+      { id: "WASH", label: "WASH", icon: "🫧", isBonus: true },
+      { id: "DELIVER", label: "DELIVER", icon: "🛵", isBonus: true },
+    ];
+    const OPTION_MAP = Object.fromEntries(OPTIONS.map(o => [o.id, o]));
+    const CONFIG = {
+      BAKE: { sec: 22, mults: [5, 8, 10, 10, 12, 15, 25] },
+      FRY: { sec: 21, mults: [5, 8, 10, 10, 12, 15, 25] },
+      WASH: { sec: 23, mults: [8, 10, 15, 15, 20, 25, 35] },
+      DELIVER: { sec: 25, mults: [10, 12, 15, 18, 20, 25, 30] },
+    };
+    const TITLES = { BAKE: "CAKE FACTORY", FRY: "THE ULTIMATE FLIP", WASH: "BUBBLE BLASTER", DELIVER: "DELIVERY RUSH" };
+    const START_BALANCE = 1000;
+    const ADMIN_PIN = "1234";
+    // Pilnais Firebase/DEMO un Canvas animāciju skripts ir atbilstošs sarakstes versijai.
+  </script>
+</body>
+</html>
